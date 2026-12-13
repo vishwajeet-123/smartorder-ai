@@ -1,0 +1,413 @@
+{
+  "name": "SmartOrder AI - Dispatch and Invoicing",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "fbd1cd25-cca3-45c3-94bc-0d5feb3c545d",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1468rb_dXhKo5OEbFCFoY8Yt_867kHcZd_Bl_Z5BYFpM",
+          "mode": "list",
+          "cachedResultName": "SmartOrder AI - Sri Lakshmi Fabricators",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1468rb_dXhKo5OEbFCFoY8Yt_867kHcZd_Bl_Z5BYFpM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1153130884,
+          "mode": "list",
+          "cachedResultName": "Orders",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1468rb_dXhKo5OEbFCFoY8Yt_867kHcZd_Bl_Z5BYFpM/edit#gid=1153130884"
+        },
+        "filtersUI": {
+          "values": []
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "7895292b-e2b1-4b6d-b797-866e5ed98674",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "xKa3GQt9G1YlwiFU",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().filter(({ json: order }) => {\n  const status = String(order.order_status ?? '').trim().toLowerCase();\n  const invoiceSentAt = String(order.invoice_sent_at ?? '').trim();\n\n  return status === 'dispatched' && invoiceSentAt === '';\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "3b508f12-256e-45cb-9243-c1484df740c7",
+      "name": "Find Orders to Invoice"
+    },
+    {
+      "parameters": {
+        "jsCode": "const order = $json;\nconst orderId = String(order.order_id ?? '').trim();\nconst existingInvoiceId = String(order.invoice_id ?? '').trim();\n\nreturn {\n  json: {\n    ...order,\n    email: String(order.email ?? '').trim(),\n    customer_name: String(order.customer_name ?? '').trim(),\n    item: String(order.item ?? '').trim(),\n    invoice_id: existingInvoiceId || orderId.replace(/^ORD-/, 'INV-'),\n    invoice_date: $now.setZone('Asia/Kolkata').toISODate(),\n  },\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "6d35bb1b-4252-402c-b0ec-f7e8c865dbf8",
+      "name": "Build Invoice."
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "=\tInvoice {{ $json.invoice_id }} — Order {{ $json.order_id }}",
+        "message": "=<div style=\"max-width:600px;margin:auto;font-family:Arial,sans-serif;border:1px solid #dce3ea;border-radius:12px;overflow:hidden\">   <div style=\"background:#102942;color:#fff;padding:20px\">     <strong>Sri Lakshmi Fabricators</strong><br>Mysuru, Karnataka   </div>    <div style=\"padding:20px\">     <h2>Invoice {{ $json.invoice_id }}</h2>     <p>Order {{ $json.order_id }} | Issued {{ $json.invoice_date }}</p>     <p>Dear {{ $json.customer_name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }},</p>     <p>Your order has been dispatched. Your invoice details are below.</p>      <table width=\"100%\" border=\"1\" cellpadding=\"10\" cellspacing=\"0\" style=\"border-collapse:collapse\">       <tr style=\"background:#102942;color:#fff\"><th align=\"left\">Description</th><th align=\"left\">Details</th></tr>       <tr><td>Product</td><td>{{ $json.item.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }}</td></tr>       <tr><td>Quantity</td><td>{{ $json.quantity }}</td></tr>       <tr><td>Unit price</td><td>₹{{ Number($json.unit_price).toLocaleString('en-IN') }}</td></tr>       <tr><td><strong>Amount due</strong></td><td><strong>₹{{ Number($json.total_amount).toLocaleString('en-IN') }}</strong></td></tr>     </table>      <p>Please quote {{ $json.invoice_id }} when contacting us about payment.</p>     <p>Regards,<br>Sri Lakshmi Fabricators</p>   </div> </div>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        0
+      ],
+      "id": "1e94ad6a-8e82-4adf-94cb-16b8290a5896",
+      "name": "Send Invoice.",
+      "webhookId": "56d73a29-67dc-46a9-a26f-c09e9b778291",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "wMUVog0ot0dsijPd",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1468rb_dXhKo5OEbFCFoY8Yt_867kHcZd_Bl_Z5BYFpM",
+          "mode": "list",
+          "cachedResultName": "SmartOrder AI - Sri Lakshmi Fabricators",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1468rb_dXhKo5OEbFCFoY8Yt_867kHcZd_Bl_Z5BYFpM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1153130884,
+          "mode": "list",
+          "cachedResultName": "Orders",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1468rb_dXhKo5OEbFCFoY8Yt_867kHcZd_Bl_Z5BYFpM/edit#gid=1153130884"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "order_id": "={{ String($('Build Invoice.').item.json.order_id ?? '').trim() }}",
+            "invoice_id": "={{ $('Build Invoice.').item.json.invoice_id }}",
+            "invoice_sent_at": "=\t{{ $now.setZone('Asia/Kolkata').toISO() }}",
+            "payment_status": "Pending"
+          },
+          "matchingColumns": [
+            "order_id"
+          ],
+          "schema": [
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "item",
+              "displayName": "item",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "quantity",
+              "displayName": "quantity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "unit_price",
+              "displayName": "unit_price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "total_amount",
+              "displayName": "total_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "delivery_date",
+              "displayName": "delivery_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "order_status",
+              "displayName": "order_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "payment_status",
+              "displayName": "payment_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "invoice_sent_at",
+              "displayName": "invoice_sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "last_reminder_at",
+              "displayName": "last_reminder_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "original_message",
+              "displayName": "original_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "610dea3b-ccf3-4c9a-9e87-facd716bed72",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "xKa3GQt9G1YlwiFU",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        64,
+        160
+      ],
+      "id": "84ebdddc-321a-48fe-a8d1-e86ca2b7ab48",
+      "name": "Schedule Trigger"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Find Orders to Invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Orders to Invoice": {
+      "main": [
+        [
+          {
+            "node": "Build Invoice.",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Invoice.": {
+      "main": [
+        [
+          {
+            "node": "Send Invoice.",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Invoice.": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "12645e0f-5cf1-4885-b65a-fb38c91637cc",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "74a0f10abdb906a41e57753582c6b1ae326b9742112ef905338c40894e4131a8"
+  },
+  "nodeGroups": [],
+  "id": "ugwmLa3ercrpCGHw",
+  "tags": []
+}

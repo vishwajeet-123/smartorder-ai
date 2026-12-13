@@ -1,0 +1,88 @@
+﻿{
+  "name": "http-request",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "\tSri Lakshmi Fabricators â€” SmartOrder AI",
+        "formDescription": "Submit your order or quotation request.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "email",
+              "fieldType": "email"
+            },
+            {
+              "fieldLabel": "message",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        0,
+        0
+      ],
+      "id": "b5185bd6-5e7f-49b9-84dd-12e3a704ab0b",
+      "name": "On form submission",
+      "webhookId": "bf1a2c97-14f0-43bd-8e87-a575703dd86c"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://smartorder-ai-fabricators.app.n8n.cloud/webhook/smartorder",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "email",
+              "value": "={{ $json.email }}"
+            },
+            {
+              "name": "message",
+              "value": "={{ $json.message }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "61e7098d-5352-4c91-b488-c25cf4a2589c",
+      "name": "HTTP Request"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "96cfbe48-1d3e-4628-ab28-673bc58345bc",
+  "meta": {
+    "instanceId": "74a0f10abdb906a41e57753582c6b1ae326b9742112ef905338c40894e4131a8"
+  },
+  "nodeGroups": [],
+  "id": "YfxPlUG8kXx4wned",
+  "tags": []
+}

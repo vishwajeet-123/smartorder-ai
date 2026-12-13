@@ -1,0 +1,387 @@
+{
+  "name": "SmartOrder AI - Payment Reminders",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "b6bfc33c-384f-4eae-aa15-bf96910e01c4",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1468rb_dXhKo5OEbFCFoY8Yt_867kHcZd_Bl_Z5BYFpM",
+          "mode": "list",
+          "cachedResultName": "SmartOrder AI - Sri Lakshmi Fabricators",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1468rb_dXhKo5OEbFCFoY8Yt_867kHcZd_Bl_Z5BYFpM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1153130884,
+          "mode": "list",
+          "cachedResultName": "Orders",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1468rb_dXhKo5OEbFCFoY8Yt_867kHcZd_Bl_Z5BYFpM/edit#gid=1153130884"
+        },
+        "filtersUI": {
+          "values": []
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "054e4f66-a818-4b06-89d3-68e08868f131",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "xKa3GQt9G1YlwiFU",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const reminderDays = 0;\nconst cutoff = $now.minus({ days: reminderDays }).toMillis();\n\nreturn $input.all().filter(({ json: order }) => {\n  const orderStatus = String(order.order_status ?? '').trim().toLowerCase();\n  const paymentStatus = String(order.payment_status ?? '').trim().toLowerCase();\n  const invoiceId = String(order.invoice_id ?? '').trim();\n  const sentAt = Date.parse(String(order.invoice_sent_at ?? '').trim());\n  const lastReminder = String(order.last_reminder_at ?? '').trim();\n\n  return orderStatus === 'dispatched'\n    && paymentStatus === 'pending'\n    && invoiceId !== ''\n    && Number.isFinite(sentAt)\n    && sentAt <= cutoff\n    && lastReminder === '';\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "0c3dfc08-923f-4aec-b85c-3e3588224e1a",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "=Payment Reminder | {{ String($json.invoice_id).trim() }}",
+        "emailType": "text",
+        "message": "=Dear {{ String($json.customer_name ?? '').trim() }},  This is a reminder that ₹{{ Number($json.total_amount).toLocaleString('en-IN') }} is pending for invoice {{ String($json.invoice_id).trim() }}, linked to order {{ $json.order_id }}.  If you’ve already paid, please reply with your payment reference.  Regards, Sri Lakshmi Fabricators",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "df1ae5f4-0138-4e9c-953f-681898374b3f",
+      "name": "Send a message",
+      "webhookId": "d0560932-118c-4243-a06f-f7e4e73d71ac",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "wMUVog0ot0dsijPd",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1468rb_dXhKo5OEbFCFoY8Yt_867kHcZd_Bl_Z5BYFpM",
+          "mode": "list",
+          "cachedResultName": "SmartOrder AI - Sri Lakshmi Fabricators",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1468rb_dXhKo5OEbFCFoY8Yt_867kHcZd_Bl_Z5BYFpM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1153130884,
+          "mode": "list",
+          "cachedResultName": "Orders",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1468rb_dXhKo5OEbFCFoY8Yt_867kHcZd_Bl_Z5BYFpM/edit#gid=1153130884"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "order_id": "={{ $('Code in JavaScript').item.json.order_id }}",
+            "last_reminder_at": "={{ $now.setZone('Asia/Kolkata').toISO() }}"
+          },
+          "matchingColumns": [
+            "order_id"
+          ],
+          "schema": [
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "item",
+              "displayName": "item",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "quantity",
+              "displayName": "quantity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "unit_price",
+              "displayName": "unit_price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "total_amount",
+              "displayName": "total_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "delivery_date",
+              "displayName": "delivery_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "order_status",
+              "displayName": "order_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "payment_status",
+              "displayName": "payment_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "invoice_sent_at",
+              "displayName": "invoice_sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "last_reminder_at",
+              "displayName": "last_reminder_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "original_message",
+              "displayName": "original_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        896,
+        0
+      ],
+      "id": "1682a4db-227b-4b6f-9c46-a26d4aff810c",
+      "name": "Mark Reminder Send",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "xKa3GQt9G1YlwiFU",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        176
+      ],
+      "id": "0a994af2-4150-4cf5-b913-247c55223495",
+      "name": "Schedule Trigger"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Mark Reminder Send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "b89ceb57-dd53-4563-aa3c-1633b07f24ae",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "74a0f10abdb906a41e57753582c6b1ae326b9742112ef905338c40894e4131a8"
+  },
+  "nodeGroups": [],
+  "id": "HaAt4wAOLzXHqSLn",
+  "tags": []
+}
